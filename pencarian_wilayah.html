@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencarian Batas Wilayah - OSM + Leaflet</title>
+    <!-- CSS Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+        #map {
+            height: 500px;
+            width: 100%;
+            margin-top: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .search-container {
+            margin-bottom: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        input[type="text"] {
+            padding: 10px;
+            width: 300px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="search-container">
+        <h2>Pencarian Batas Wilayah</h2>
+        <input type="text" id="searchInput" placeholder="Masukkan nama wilayah (contoh: Sleman, Jakarta)">
+        <button id="searchButton">Cari</button>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- JavaScript Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- JavaScript Turf.js untuk analisis spasial -->
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+    <script>
+        // 1. Inisialisasi peta dan setel titik tengah awal (Koordinat Indonesia)
+        var map = L.map('map').setView([-2.5489, 118.0149], 5);
+
+        // 2. Tambahkan layer tile dari OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        var polygonLayer; // Variabel untuk menyimpan poligon agar bisa dihapus saat pencarian baru
+        var markerLayer;  // Variabel untuk menyimpan marker titik tengah (centroid)
+
+        // 3. Event listener untuk tombol Cari
+        document.getElementById('searchButton').addEventListener('click', function() {
+            var query = document.getElementById('searchInput').value;
+            if (!query) {
+                alert('Silakan masukkan nama wilayah terlebih dahulu!');
+                return;
+            }
+
+            // 4. URL API Nominatim dengan parameter polygon_geojson=1
+            var url = 'https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(query) + '&format=json&polygon_geojson=1';
+
+            // 5. Fetch data dari Nominatim API
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        // Ambil hasil pertama yang paling relevan
+                        var result = data[0];
+
+                        // Periksa apakah data geojson (poligon) tersedia
+                        if (result.geojson && (result.geojson.type === 'Polygon' || result.geojson.type === 'MultiPolygon')) {
+                            
+                            // Hapus poligon pencarian sebelumnya jika ada
+                            if (polygonLayer) {
+                                map.removeLayer(polygonLayer);
+                            }
+                            // Hapus marker sebelumnya jika ada
+                            if (markerLayer) {
+                                map.removeLayer(markerLayer);
+                            }
+
+                            // --- MENGGUNAKAN TURF.JS UNTUK ANALISIS SPASIAL ---
+                            // 1. Menghitung titik tengah (centroid)
+                            var centroid = turf.centroid(result.geojson);
+                            // Turf mengembalikan koordinat dalam format [longitude, latitude], Leaflet membutuhkan [latitude, longitude]
+                            var centerLatLng = [centroid.geometry.coordinates[1], centroid.geometry.coordinates[0]];
+
+                            // 2. Menghitung luas wilayah
+                            var areaSquareMeters = turf.area(result.geojson);
+                            var areaKm2 = (areaSquareMeters / 1000000).toFixed(2); // Konversi ke kilometer persegi
+
+                            // 6. Buat layer GeoJSON dan tampilkan batas wilayah dengan style yang diminta
+                            polygonLayer = L.geoJSON(result.geojson, {
+                                style: {
+                                    color: 'blue',       // Warna garis tepi
+                                    fillColor: 'cyan',   // Warna isian poligon
+                                    fillOpacity: 0.3     // Transparansi isian
+                                }
+                            }).bindPopup(`<b>${result.display_name}</b><br>Luas Wilayah: ${areaKm2} km²`).addTo(map);
+
+                            // Tambahkan marker di titik tengah (centroid)
+                            markerLayer = L.marker(centerLatLng).addTo(map)
+                                .bindPopup(`<b>Pusat Wilayah</b><br>Luas: ${areaKm2} km²`).openPopup();
+
+                            // 7. Paskan tampilan peta otomatis ke batas poligon yang ditemukan
+                            map.fitBounds(polygonLayer.getBounds());
+                            
+                        } else {
+                            alert('Data poligon batas wilayah tidak tersedia untuk lokasi ini. Coba gunakan tingkat wilayah administratif (seperti nama kota/kabupaten/provinsi).');
+                        }
+                    } else {
+                        alert('Wilayah "' + query + '" tidak ditemukan.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Terjadi kesalahan:', error);
+                    alert('Terjadi kesalahan saat mengambil data dari Nominatim.');
+                });
+        });
+        
+        // Opsional: Fitur menekan tombol "Enter" di keyboard untuk memicu pencarian
+        document.getElementById('searchInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                document.getElementById('searchButton').click();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoTracker - Pelacak Luas Wilayah</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+    <div class="app-container">
+        <!-- Sidebar Panel -->
+        <aside class="sidebar glass-panel">
+            <div class="header">
+                <div class="header-top">
+                    <h1><i class="fa-solid fa-earth-asia"></i> GeoTracker</h1>
+                    <button id="themeToggle" class="theme-btn" aria-label="Toggle Theme">
+                        <i class="fa-solid fa-sun"></i>
+                    </button>
+                </div>
+                <p>Jelajahi dan lacak batas wilayah serta infografis daerah di Indonesia.</p>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Cari wilayah (Cth: Kabupaten Sleman)...">
+                <button id="searchButton" aria-label="Cari"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+
+            <div id="loading" class="hidden">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Memproses data...
+            </div>
+
+            <!-- Panel Infografis Daerah -->
+            <div id="infoPanel" class="info-panel hidden">
+                <h3 class="panel-title"><i class="fa-solid fa-book-atlas"></i> Infografis Daerah</h3>
+                <div class="info-card">
+                    <img id="infoImage" src="" alt="Thumbnail Daerah" class="info-image hidden">
+                    <h4 id="infoTitle">Nama Daerah</h4>
+                    <p id="infoDesc">Deskripsi daerah akan muncul di sini.</p>
+                    <div class="info-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Luas Area (GeoJSON):</span>
+                            <span id="infoArea" class="stat-value">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <h3 class="panel-title"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Pelacakan</h3>
+                <ul id="historyList" class="history-list">
+                    <!-- Item riwayat akan dimasukkan lewat JS -->
+                    <li class="empty-state">Belum ada wilayah yang dilacak.</li>
+                </ul>
+            </div>
+            
+            <div class="footer-credit">
+                <small>Dibuat dengan Leaflet, Turf.js & Wikipedia API</small>
+            </div>
+        </aside>
+
+        <!-- Peta -->
+        <main class="map-container">
+            <div id="map"></div>
+        </main>
+    </div>
+
+    <!-- Script Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- Script Turf.js -->
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
